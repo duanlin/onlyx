@@ -33,10 +33,24 @@ int __wrap_putchar(int c)
 	return line[0];
 }
 
-int __wrap_puts(const char* line)
+int __wrap_puts(const char* string)
 {
-	if(sysCall(SysCallStdPrint, (void*)line, NULL, NULL))
-		return -1;
+	unsigned length;
+	char line[SYSSHELL_LINE_MAX_SIZE];
+	
+	length = strlen(string);
+	if(length)
+	{
+		// string + '\n' + '\0'
+		if(length + 1 + 1 >= sizeof(line))
+			length = sizeof(line) - 1 - 1;
+		
+		memcpy(line, string, length);
+		line[length] = '\n'; line[length + 1] = '\0';
+		
+		if(sysCall(SysCallStdPrint, (void*)line, NULL, NULL))
+			return -1;
+	}
 	
 	return 0;
 }

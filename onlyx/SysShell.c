@@ -353,9 +353,11 @@ int sysShellRoutine(void)
 {
 	char c;
 	
-	if(sInputBuff.takeline != sInputBuff.pushline)
+	unsigned pushline;
+	
+	pushline = sInputBuff.pushline; if(sInputBuff.takeline != sInputBuff.pushline)
 	{
-		while(sInputBuff.takeline != sInputBuff.pushline)
+		while(sInputBuff.takeline != pushline)
 		{
 			c = sInputBuff.buff[sInputBuff.takeline];
 			
@@ -484,7 +486,7 @@ int sysShellRoutine(void)
 		}
 	}
 	
-	if(sPrintBuff.takeline != sPrintBuff.pushline)
+	pushline = sPrintBuff.pushline; if(sPrintBuff.takeline != pushline)
 	{
 		printc('\n');
 		
@@ -498,15 +500,12 @@ int sysShellRoutine(void)
 			else
 				break;
 			
-			if(c == '\n')
-				break;
-			
-		} while(sPrintBuff.takeline != sPrintBuff.pushline);
+		} while(sPrintBuff.takeline != pushline);
 		
-		if(sPrintBuff.takeline == sPrintBuff.pushline)
+		if(sPrintBuff.takeline == pushline)
 		{
 			if(c != '\n')
-				printc('\r'), printc('\n');
+				printc('\n');
 			
 			if(sSysShellLoggedin)
 				showPrompt();
