@@ -18,8 +18,12 @@ void* sUserTaskArgs[UserTaskCount];
 
 static int userRoutine(void* arg)
 {
-	if(sUserRoutines[(UserTask)arg])
-		sUserRoutines[(UserTask)arg](sUserTaskArgs[(UserTask)arg]);
+	UserTask userTask;
+	
+	userTask = (UserTask)arg;
+	
+	if(sUserRoutines[userTask])
+		sUserRoutines[userTask](sUserTaskArgs[userTask]);
 	
 	return 0;
 }
@@ -65,8 +69,7 @@ int postUserRoutine(UserTask task)
 	case UserTask1: if(setInterruptPending(USERTASK_IRQ_TASK1)) return -2; break;
 	case UserTask2: if(setInterruptPending(USERTASK_IRQ_TASK2)) return -3; break;
 	
-	default:
-		return -4;
+	default: return -4;
 	}
 	
 	return 0;

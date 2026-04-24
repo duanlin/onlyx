@@ -11,6 +11,8 @@
 #define MAINTASK_TIMER Timer5
 #define MAINTASK_IRQ IrqTimer5
 
+#define MAINTASK_INTERRUPT_PRIORITY 0x00 // Highest
+
 #define MAINTASK_FREQUENCY_HZ 10000
 
 
@@ -27,7 +29,7 @@ int initMainTask(void);
 
 int registerUserMain(UserMain routine, void* arg);
 
-int postMainRoutine(void);
+int syncMainRoutine(uint32_t syncEdge);
 
 
 #ifdef __cplusplus

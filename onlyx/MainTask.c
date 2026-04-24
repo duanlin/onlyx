@@ -20,7 +20,11 @@
 
 
 static bool sMainTaskReady = false;
+
 static unsigned sMainCounter;
+
+static uint32_t sSyncMainEdge;
+static bool sSyncMainRoutine;
 
 static UserMain sUserMain;
 static void* sUserMainArg;
@@ -28,16 +32,13 @@ static void* sUserMainArg;
 
 static int mainRoutine(void* arg)
 {
-	static uint32_t edgeTime;
-	static uint32_t lastEdgeTime;
-	static bool lastEdgeValid = false;
+	static bool synchronized = false;
+	static uint32_t syncEdge = 0;
 	
 	uint32_t now;
-	uint32_t busEdgeTime;
-	uint32_t busEdgeWidth;
 	
 	uint32_t expectedTime;
-	bool synchronized;
+	signed differToExpect;
 	
 	UserTask task;
 	
@@ -46,59 +47,71 @@ static int mainRoutine(void* arg)
 	//
 	// Main task scheduling
 	//
-	if(gSynBus.widthValid)
+	
+	// Synchronization
+	if(sSyncMainRoutine)
 	{
-		// Lock edge
-		busEdgeTime = gSynBus.edgeTime;
-		busEdgeWidth = gSynBus.edgeWidth;
-		
-		// New edge valid
-		if(!lastEdgeValid)
+		if(!synchronized)
 		{
-			sMainCounter = 0;
+			sMainCounter = 1;
 			
-			edgeTime = busEdgeTime;
-			lastEdgeTime = busEdgeTime;
+			syncEdge = sSyncMainEdge;
 		}
-		// Predict next edge
+		
+		sSyncMainRoutine = false;
+	}
+	
+	// SYN bus valid
+	if(gSynBus.edgeValid && gSynBus.widthValid)
+	{
+		// Update sync edge
+		if(sMainCounter == 0)
+		{
+			// New edge
+			if(syncEdge != gSynBus.edge)
+				syncEdge = gSynBus.edge;
+			// Old edge
+			else
+				syncEdge += gSynBus.width;
+		}
 		else
-		{
-			if(sMainCounter == 0)
-				edgeTime += busEdgeWidth;
-			
-			// New edge comming
-			if(busEdgeTime != lastEdgeTime)
-			{
-				if(sMainCounter < MAINTASK_FREQUENCY_HZ / 2)
-					edgeTime = busEdgeTime;
-				else
-					edgeTime = busEdgeTime - busEdgeWidth;
-				
-				lastEdgeTime = busEdgeTime;
-			}
-		}
+			syncEdge = gSynBus.edge;
 		
-		expectedTime = edgeTime + (uint64_t)busEdgeWidth * sMainCounter / MAINTASK_FREQUENCY_HZ;
+		//
+		// Locking the phase
+		//
+		expectedTime = syncEdge + ((uint64_t)gSynBus.width * sMainCounter + MAINTASK_FREQUENCY_HZ / 2) / MAINTASK_FREQUENCY_HZ;
+		
+		differToExpect = (signed)(now - expectedTime);
 		
 		// Need speed up
-		if((signed)(now - expectedTime) > 0)
+		if(differToExpect > 0)
+		{
 			setTimerInterval(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ - 1);
+			
+			if(differToExpect > UNITIMEX_COUNTER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ)
+				synchronized = false;
+		}
 		// Need slow down
-		else if((signed)(now - expectedTime) < 0)
+		else if(differToExpect < 0)
+		{
 			setTimerInterval(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ + 1);
+			
+			if(differToExpect < -(UNITIMEX_COUNTER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ))
+				synchronized = false;
+		}
 		// Just catch up
 		else
+		{
 			setTimerInterval(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ);
-		
-		lastEdgeValid = true;
-		
-		synchronized = true;
+			
+			synchronized = true;
+		}
 	}
+	// SYN bus invalid
 	else
 	{
 		synchronized = false;
-		
-		lastEdgeValid = false;
 		
 		// Return to normal
 		setTimerInterval(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ);
@@ -136,11 +149,13 @@ int initMainTask(void)
 {
 	sMainCounter = 0;
 	
+	sSyncMainEdge = 0;
+	sSyncMainRoutine = false;
+	
 	sUserMain = NULL;
 	sUserMainArg = NULL;
 	
-	// Highest priority
-	if(registerTimerInterrupt(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ, mainRoutine, NULL, 0x00)) // The highest
+	if(registerTimerInterrupt(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ, mainRoutine, NULL, MAINTASK_INTERRUPT_PRIORITY))
 		return -1;
 	
 	// Ready
@@ -157,17 +172,13 @@ int registerUserMain(UserMain routine, void* arg)
 	return 0;
 }
 
-int postMainRoutine(void)
+int syncMainRoutine(uint32_t syncEdge)
 {
 	if(!sMainTaskReady)
 		return -1;
 	
-	if(sMainCounter > 0)
-		// Restart the timer
-		restartTimer(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ);
-	else
-		// Immediate timeout
-		setInterruptPending(MAINTASK_IRQ);
+	sSyncMainEdge = syncEdge;
+	sSyncMainRoutine = true;
 	
 	return 0;
 }

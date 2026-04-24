@@ -29,21 +29,21 @@ int onlyx(void)
 		return -5;
 	
 	if(initSynClock())
-		return -5;
-	if(initSynBus())
 		return -6;
+	if(initSynBus())
+		return -7;
 	
 	if(initUtcClock())
-		return -7;
-	if(initUtcBus())
 		return -8;
+	if(initUtcBus())
+		return -9;
 	
 	if(initIdleTask())
-		return -9;
-	if(initUserTask())
 		return -10;
-	if(initMainTask())
+	if(initUserTask())
 		return -11;
+	if(initMainTask())
+		return -12;
 	
 	// ctors
 	uintptr_t* ctor;
@@ -63,18 +63,24 @@ void exit(int status)
 {
 	unsigned i;
 	
-	// Unregister user tasks
-	for(i = 0; i < UserTaskCount; i ++)
-		registerUserTask(i, NULL, NULL, NULL);
-	
-	// Unregister user idle
-	registerUserIdle(NULL, NULL);
-	
 	// dtors
 	uintptr_t* dtor;
 	extern uintptr_t __dtors_vmpos[], __dtors_vmend[];
 	for(dtor = __dtors_vmpos; dtor < __dtors_vmend; dtor ++)
 		((void (*)(void))(*dtor))();
+	
+	// Unregister user main
+	registerUserMain(NULL, NULL);
+	
+	// Unregister user idle
+	registerUserIdle(NULL, NULL);
+	
+	// Unregister user tasks
+	for(i = 0; i < UserTaskCount; i ++)
+		registerUserTask(i, NULL, NULL, NULL);
+	
+	printk("\n");
+	printk("OnlyX exited with status: %d\n", status);
 	
 	extern void _exit(int status);
 	_exit(status);
