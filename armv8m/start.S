@@ -21,10 +21,11 @@ _start:
 	
 	// Stack
 	ldr	r0, =_stack
-	mov	sp, r0
+	mov	fp, r0
 	// MSPLIM Main Stack Pointer Limit Register
 	ldr	r0, =__stack_vmpos
 	msr	MSPLIM, r0
+	mov	sp, fp
 	
 	//
 	// CONTROL Control Register
@@ -205,6 +206,9 @@ _start:
 	// 0b0 Stack limit faults not ignored.
 	ldr	r1, =~0x400
 	and	r0, r0, r1
+	// RES1 [9]
+	ldr	r1, =0x200
+	orr	r0, r0, r1
 	// BFHFNMIGN [8] BusFault in HardFault or NMI ignore.
 	// 0b0 Precise BusFaults not ignored.
 	ldr	r1, =~0x100
@@ -236,8 +240,8 @@ _start:
 	ldr	r0, =0x05FA0000
 	// ENDIANNESS [15] Data endianness.
 	// 0b0 Little-endian.
-	ldr	r1, =0x8000
-	orr	r0, r0, r1
+	ldr	r1, =~0x8000
+	and	r0, r0, r1
 	// PRIS [14] Prioritize Secure exceptions.
 	// 0b0 Priority ranges of Secure and Non-secure exceptions are identical.
 	ldr	r1, =~0x4000
@@ -274,15 +278,10 @@ _start:
 	ldr	r1, =ARMV8M_SCB_AIRCR
 	str	r0, [r1]
 	
-	// Bootstrap
-	bl	boot
-	cmp	r0, #0
-	bne	_halt
-	
 	// Initialize
 	bl	init
 	cmp	r0, #0
-	bne	_halt
+	bne	.
 	
 	//
 	// SHCSR System Handler Control and State Register
@@ -314,12 +313,15 @@ _start:
 	
 	// System
 	bl	onlyx
+	
+	// Exit
+	bl	exit
 
 .global _exit
 _exit:
 	// PRIMASK mask exception
 	mov	r0, #0b1
 	msr	PRIMASK, r0
-
-_halt:
+	
+	// Halt
 	b	.
