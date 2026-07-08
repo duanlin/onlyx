@@ -6,8 +6,11 @@
 #include <stdint.h>
 
 
-#define BIT_GET(VAR, INDEX) ((VAR) & ((uint64_t)0b1 << (INDEX)) ? 0b1 : 0b0)
-#define BIT_SET(VAR, INDEX, BIT) ((BIT) ? ((VAR) |= (uint64_t)0b1 << (INDEX)) : ((VAR) &= ~((uint64_t)0b1 << (INDEX))))
+#define BIT_GET(VAR, INDEX) ((VAR) & ((unsigned long)0b1 << (INDEX)) ? 0b1 : 0b0)
+#define BIT_SET(VAR, INDEX, BIT) ((BIT) ? ((VAR) |= (unsigned long)0b1 << (INDEX)) : ((VAR) &= ~((unsigned long)0b1 << (INDEX))))
+
+#define BIT64_GET(VAR, INDEX) ((VAR) & ((uint64_t)0b1 << (INDEX)) ? 0b1 : 0b0)
+#define BIT64_SET(VAR, INDEX, BIT) ((BIT) ? ((VAR) |= (uint64_t)0b1 << (INDEX)) : ((VAR) &= ~((uint64_t)0b1 << (INDEX))))
 
 #define REG16_GET(ADDR) (*(volatile uint16_t*)(uintptr_t)(ADDR))
 #define REG16_SET(ADDR, VALUE) (*(volatile uint16_t*)(uintptr_t)(ADDR) = (uint16_t)(VALUE))
@@ -30,7 +33,30 @@
 #define REG64_DECODE(ADDR, MASK) (*(volatile uint64_t*)(uintptr_t)(ADDR) & (uint64_t)(MASK))
 #define REG64_ENCODE(ADDR, MASK, VALUE) (*(volatile uint64_t*)(uintptr_t)(ADDR) = (*(volatile uint64_t*)(uintptr_t)(ADDR) & ~(uint64_t)(MASK)) | ((uint64_t)(VALUE) & (uint64_t)(MASK)))
 
-static inline uint64_t BIT_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW)
+static inline unsigned long BIT_GET_RANGE(unsigned long VAR, unsigned HIGH, unsigned LOW)
+{
+	unsigned i;
+	unsigned long mask;
+	
+	for(mask = 0, i = LOW; i <= HIGH; i ++)
+		mask |= (unsigned long)0b1 << i;
+	
+	return (VAR & mask) >> LOW;
+}
+
+#define BIT_SET_RANGE(VAR, HIGH, LOW, VALUE) do \
+{ \
+	unsigned i; \
+	unsigned long mask; \
+	\
+	for(mask = 0, i = (LOW); i <= (HIGH); i ++) \
+		mask |= (unsigned long)0b1 << i; \
+	\
+	(VAR) = ((VAR) & ~mask) | (((unsigned long)(VALUE) << (LOW)) & mask); \
+	\
+} while(false)
+
+static inline uint64_t BIT64_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW)
 {
 	unsigned i;
 	uint64_t mask;
@@ -41,7 +67,7 @@ static inline uint64_t BIT_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW)
 	return (VAR & mask) >> LOW;
 }
 
-#define BIT_SET_RANGE(VAR, HIGH, LOW, VALUE) do \
+#define BIT64_SET_RANGE(VAR, HIGH, LOW, VALUE) do \
 { \
 	unsigned i; \
 	uint64_t mask; \
