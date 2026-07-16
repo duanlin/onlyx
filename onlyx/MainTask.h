@@ -13,6 +13,8 @@
 
 #define MAINTASK_INTERRUPT_PRIORITY 0x00 // Highest
 
+#define MAINTASK_SYNC_MODE MainSyncSYN
+
 #define MAINTASK_FREQUENCY_HZ 10000
 
 
@@ -22,6 +24,15 @@ extern "C"
 #endif
 
 
+typedef enum
+{
+	MainSyncNone = 0,
+	
+	MainSyncSYN,
+	MainSyncUTC
+	
+} MainSyncMode;
+
 typedef int (*UserMain)(unsigned mainCounter, bool synchronized, void* arg);
 
 
@@ -29,7 +40,7 @@ int initMainTask(void);
 
 int registerUserMain(UserMain routine, void* arg);
 
-int syncMainRoutine(uint32_t syncEdge);
+int syncMainRoutine(MainSyncMode mode, uint32_t syncEdge);
 
 
 #ifdef __cplusplus

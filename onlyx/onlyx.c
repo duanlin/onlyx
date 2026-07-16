@@ -4,55 +4,58 @@
 
 #include "core.h"
 #include "wdog.h"
-#include "uart.h"
+#include "gpio.h"
 #include "timer.h"
 
 #include "SynBus.h"
 #include "UtcBus.h"
+#include "SoftDog.h"
 
 
 int onlyx(void)
 {
-	feedHardDog();
+	printk("\n");
+	printk("OnlyX Operating System %s V%u.%02u\n", CORE_ARCH, ONLYX_MAJOR_VERSION, ONLYX_MINOR_VERSION);
+	
+	if(initWdog())
+		return -1;
 	
 	if(initSysHeap())
-		return -1;
-	if(initSysCall())
 		return -2;
-	
-	if(initUart())
-		return -3;
 	if(initSysShell())
+		return -3;
+	if(initSysCall())
 		return -4;
 	
-	if(initTimer())
+	if(initGpio())
 		return -5;
 	
 	if(initSynClock())
 		return -6;
 	if(initSynBus())
 		return -7;
-	
 	if(initUtcClock())
 		return -8;
 	if(initUtcBus())
 		return -9;
 	
-	if(initIdleTask())
+	if(initTimer())
 		return -10;
-	if(initUserTask())
-		return -11;
-	if(initMainTask())
-		return -12;
 	
-	// ctors
+	if(initSoftDog())
+		return -11;
+	if(initIdleTask())
+		return -12;
+	if(initUserTask())
+		return -13;
+	if(initMainTask())
+		return -14;
+	
+	// Global ctors
 	uintptr_t* ctor;
 	extern uintptr_t __ctors_vmpos[], __ctors_vmend[];
 	for(ctor = __ctors_vmpos; ctor < __ctors_vmend; ctor ++)
 		((void (*)(void))(*ctor))();
-	
-	printk("\n");
-	printk("OnlyX Operating System %s V%u.%02u\n", CORE_ARCH, ONLYX_MAJOR_VERSION, ONLYX_MINOR_VERSION);
 	
 	// Application
 	extern int main();
@@ -63,21 +66,23 @@ void exit(int status)
 {
 	unsigned i;
 	
-	// dtors
-	uintptr_t* dtor;
-	extern uintptr_t __dtors_vmpos[], __dtors_vmend[];
-	for(dtor = __dtors_vmpos; dtor < __dtors_vmend; dtor ++)
-		((void (*)(void))(*dtor))();
+	feedHardDog();
 	
 	// Unregister user main
 	registerUserMain(NULL, NULL);
 	
-	// Unregister user idle
-	registerUserIdle(NULL, NULL);
-	
 	// Unregister user tasks
 	for(i = 0; i < UserTaskCount; i ++)
 		registerUserTask(i, NULL, NULL, NULL);
+	
+	// Unregister user idle
+	registerUserIdle(NULL, NULL);
+	
+	// Global dtors
+	uintptr_t* dtor;
+	extern uintptr_t __dtors_vmpos[], __dtors_vmend[];
+	if(status >= 0) for(dtor = __dtors_vmpos; dtor < __dtors_vmend; dtor ++)
+		((void (*)(void))(*dtor))();
 	
 	printk("\n");
 	printk("OnlyX exited with status: %d\n", status);

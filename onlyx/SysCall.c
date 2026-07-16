@@ -10,7 +10,7 @@
 #include "SysShell.h"
 
 
-static int sysCallHandler(TrapContext* context)
+static void sysCallHandler(TrapContext* context)
 {
 	SysCall what;
 	
@@ -85,8 +85,6 @@ static int sysCallHandler(TrapContext* context)
 		
 		break;
 	}
-	
-	return 0;
 }
 
 int initSysCall(void)

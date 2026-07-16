@@ -2,7 +2,7 @@
 #define SYSSHELL_H
 
 
-#include "uart.h"
+#include "console.h"
 
 
 #define SYSSHELL_UART Uart0
@@ -47,8 +47,6 @@ int sysPushStdPrint(const char* string);
 
 int registerSysCommand(const SysCommand* command);
 int registerLoginChecker(SysLoginChecker checker);
-
-int printk(const char* format, ...);
 
 
 #ifdef __cplusplus

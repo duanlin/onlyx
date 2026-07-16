@@ -32,7 +32,10 @@ int initSysHeap(void)
 	if((uintptr_t)__heap_vmpos % SYSHEAP_ALIGN_SIZE)
 		return -1;
 	
+	// Head block
 	sHeadBlock = (HeapBlock*)__heap_vmpos;
+	if(__heap_vmend - __heap_vmpos < sizeof(HeapBlock))
+		return -2;
 	memset(sHeadBlock, 0, sizeof(HeapBlock));
 	
 	sHeadBlock->size = __heap_vmend - __heap_vmpos;

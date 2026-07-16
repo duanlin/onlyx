@@ -23,8 +23,8 @@ static bool sMainTaskReady = false;
 
 static unsigned sMainCounter;
 
-static uint32_t sSyncMainEdge;
-static bool sSyncMainRoutine;
+static uint32_t sMainSyncEdge;
+static bool sMainSynchronize;
 
 static UserMain sUserMain;
 static void* sUserMainArg;
@@ -36,6 +36,9 @@ static int mainRoutine(void* arg)
 	static uint32_t syncEdge = 0;
 	
 	uint32_t now;
+	
+	uint32_t busEdge; bool busEdgeValid;
+	uint32_t busWidth; bool busWidthValid;
 	
 	uint32_t expectedTime;
 	signed differToExpect;
@@ -49,38 +52,57 @@ static int mainRoutine(void* arg)
 	//
 	
 	// Synchronization
-	if(sSyncMainRoutine)
+	if(sMainSynchronize)
 	{
 		if(!synchronized)
 		{
-			sMainCounter = 1;
+			syncEdge = sMainSyncEdge;
 			
-			syncEdge = sSyncMainEdge;
+			sMainCounter = 1;
 		}
 		
-		sSyncMainRoutine = false;
+		sMainSynchronize = false;
 	}
 	
-	// SYN bus valid
-	if(gSynBus.edgeValid && gSynBus.widthValid)
+	// Sync mode
+	switch(MAINTASK_SYNC_MODE)
+	{
+	case MainSyncSYN:
+		busEdgeValid = gSynBus.edgeValid; busEdge = gSynBus.edge;
+		busWidthValid = gSynBus.widthValid; busWidth = gSynBus.width;
+		
+		break;
+		
+	case MainSyncUTC:
+		busEdgeValid = gUtcBus.busEdgeValid; busEdge = gUtcBus.busEdge;
+		busWidthValid = gUtcBus.busWidthValid; busWidth = gUtcBus.busWidth;
+		
+		break;
+		
+	default:
+		busEdgeValid = false; busWidthValid = false;
+	}
+	
+	// Bus valid
+	if(busEdgeValid && busWidthValid)
 	{
 		// Update sync edge
 		if(sMainCounter == 0)
 		{
 			// New edge
-			if(syncEdge != gSynBus.edge)
-				syncEdge = gSynBus.edge;
+			if(syncEdge != busEdge)
+				syncEdge = busEdge;
 			// Old edge
 			else
-				syncEdge += gSynBus.width;
+				syncEdge += busWidth;
 		}
 		else
-			syncEdge = gSynBus.edge;
+			syncEdge = busEdge;
 		
 		//
 		// Locking the phase
 		//
-		expectedTime = syncEdge + ((uint64_t)gSynBus.width * sMainCounter + MAINTASK_FREQUENCY_HZ / 2) / MAINTASK_FREQUENCY_HZ;
+		expectedTime = syncEdge + (uint64_t)busWidth * sMainCounter / MAINTASK_FREQUENCY_HZ;
 		
 		differToExpect = (signed)(now - expectedTime);
 		
@@ -108,7 +130,7 @@ static int mainRoutine(void* arg)
 			synchronized = true;
 		}
 	}
-	// SYN bus invalid
+	// Bus invalid
 	else
 	{
 		synchronized = false;
@@ -122,11 +144,11 @@ static int mainRoutine(void* arg)
 		sUserMain(sMainCounter, synchronized, sUserMainArg);
 	
 	// Update clocks
-	if(sMainCounter % (MAINTASK_FREQUENCY_HZ / SYNBUS_ROUTINE_FREQUENCY_HZ) == SYNBUS_MAINTASK_MOD_OFFSET)
+	if(sMainCounter % 2 == 0)
 		synBusRoutine();
 	updateSynClock();
 	
-	if(sMainCounter % (MAINTASK_FREQUENCY_HZ / UTCBUS_ROUTINE_FREQUENCY_HZ) == UTCBUS_MAINTASK_MOD_OFFSET)
+	if(sMainCounter % 2 == 1)
 		utcBusRoutine(sMainCounter, synchronized);
 	updateUtcClock();
 	
@@ -140,6 +162,7 @@ static int mainRoutine(void* arg)
 	// Feed HardDog
 	feedHardDog();
 	
+	// Main counting
 	sMainCounter = (sMainCounter + 1) % MAINTASK_FREQUENCY_HZ;
 	
 	return 0;
@@ -149,8 +172,8 @@ int initMainTask(void)
 {
 	sMainCounter = 0;
 	
-	sSyncMainEdge = 0;
-	sSyncMainRoutine = false;
+	sMainSyncEdge = 0;
+	sMainSynchronize = false;
 	
 	sUserMain = NULL;
 	sUserMainArg = NULL;
@@ -172,13 +195,16 @@ int registerUserMain(UserMain routine, void* arg)
 	return 0;
 }
 
-int syncMainRoutine(uint32_t syncEdge)
+int syncMainRoutine(MainSyncMode mode, uint32_t syncEdge)
 {
 	if(!sMainTaskReady)
 		return -1;
 	
-	sSyncMainEdge = syncEdge;
-	sSyncMainRoutine = true;
+	if(mode == MAINTASK_SYNC_MODE)
+	{
+		sMainSyncEdge = syncEdge;
+		sMainSynchronize = true;
+	}
 	
 	return 0;
 }

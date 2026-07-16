@@ -47,8 +47,8 @@ int initUserTask(void)
 int registerUserTask(UserTask task, UserScheder scheder, UserRoutine routine, void* arg)
 {
 	sUserTaskArgs[task] = arg;
-	sUserScheders[task] = scheder;
 	sUserRoutines[task] = routine;
+	sUserScheders[task] = scheder;
 	
 	return 0;
 }

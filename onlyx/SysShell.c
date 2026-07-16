@@ -1,12 +1,10 @@
 #include <stdbool.h>
 #include <string.h>
-#include <stdarg.h>
 #include <stdio.h>
-
-#include <math.h>
 
 #include "SysShell.h"
 
+#include "console.h"
 #include "SynClock.h"
 
 #include "BitCodec.h"
@@ -32,8 +30,6 @@ typedef struct
 	
 } PrintBuff;
 
-
-static bool sSysShellReady = false;
 
 static unsigned sSysCommandCount;
 static SysCommand sSysCommand[SYSSHELL_COMMAND_MAX_COUNT];
@@ -102,21 +98,21 @@ static int mdCmdRoutine(int argc, const char* argv[])
 	
 	if(argc == 2)
 	{
-		if(sscanf(argv[1], "0x%x", &address) == 1)
+		if(sscanf(argv[1], "0x%p", (void**)&address) == 1)
 			count = 1;
-		else if(sscanf(argv[1], "%x", &address) == 1)
+		else if(sscanf(argv[1], "%p", (void**)&address) == 1)
 			count = 1;
 		else
 			count = 0;
 	}
 	else if(argc == 3)
 	{
-		if(sscanf(argv[1], "0x%x", &address) == 1)
+		if(sscanf(argv[1], "0x%p", (void**)&address) == 1)
 		{
 			if(sscanf(argv[2], "%u", &count) != 1)
 				count = 0;
 		}
-		else if(sscanf(argv[1], "%x", &address) == 1)
+		else if(sscanf(argv[1], "%p", (void**)&address) == 1)
 		{
 			if(sscanf(argv[2], "%u", &count) != 1)
 				count = 0;
@@ -157,7 +153,7 @@ static int mwCmdRoutine(int argc, const char* argv[])
 	
 	if(argc == 3)
 	{
-		if(sscanf(argv[1], "0x%x", &address) == 1)
+		if(sscanf(argv[1], "0x%p", (void**)&address) == 1)
 		{
 			if(sscanf(argv[2], "0x%x", &value) == 1)
 			{
@@ -172,7 +168,7 @@ static int mwCmdRoutine(int argc, const char* argv[])
 				printk(" OK\n");
 			}
 		}
-		else if(sscanf(argv[1], "%x", &address) == 1)
+		else if(sscanf(argv[1], "%p", (void**)&address) == 1)
 		{
 			if(sscanf(argv[2], "0x%x", &value) == 1)
 			{
@@ -194,32 +190,18 @@ static int mwCmdRoutine(int argc, const char* argv[])
 	return 0;
 }
 
-static int uartRxHandler(uint8_t byte, void* arg)
+static int consoleRxHandler(uint8_t byte)
 {
 	unsigned nextline;
-	
-	(void)arg;
-	
-	if(!sSysShellReady)
-		return -1;
 	
 	nextline = (sInputBuff.pushline + 1) % SYSSHELL_INPUT_BUFF_SIZE;
 	
 	if(nextline == sInputBuff.takeline)
-		return -2;
+		return -1;
 	
 	sInputBuff.buff[sInputBuff.pushline] = byte;
 	
 	sInputBuff.pushline = nextline;
-	
-	return 0;
-}
-
-static int printc(char c)
-{
-	while(uartTxSize(SYSSHELL_UART) < 1);
-	if(uartTxByte(SYSSHELL_UART, c))
-		return -1;
 	
 	return 0;
 }
@@ -283,14 +265,10 @@ int initSysShell(void)
 	sSysLoginChecker = NULL;
 	sSysShellLoggedin = false;
 	
-	// Register UART
-	if(registerUartHandler(SYSSHELL_UART, uartRxHandler, NULL, SYSSHELL_UART_INTERRUPT_PRIORITY))
+	if(registerConsoleRxHandler(consoleRxHandler))
 		return -1;
 	
 	sActiveTime = msClock();
-	
-	// Ready
-	sSysShellReady = true;
 	
 	return 0;
 }
@@ -544,9 +522,6 @@ int sysPushStdPrint(const char* string)
 	unsigned freeSize;
 	unsigned printSize;
 	
-	if(!sSysShellReady)
-		return -1;
-	
 	nextline = (sPrintBuff.pushline + 1) % SYSSHELL_PRINT_BUFF_SIZE;
 	freeSize = (sPrintBuff.takeline + SYSSHELL_PRINT_BUFF_SIZE - nextline) % SYSSHELL_PRINT_BUFF_SIZE;
 	
@@ -558,7 +533,7 @@ int sysPushStdPrint(const char* string)
 	if(SYSSHELL_PRINT_BUFF_SIZE - sPrintBuff.pushline >= printSize)
 	{
 		memcpy(&sPrintBuff.buff[sPrintBuff.pushline], string, printSize);
-	
+		
 		sPrintBuff.pushline = (sPrintBuff.pushline + printSize) % SYSSHELL_PRINT_BUFF_SIZE;
 	}
 	else
@@ -589,509 +564,4 @@ int registerLoginChecker(SysLoginChecker checker)
 	sSysLoginChecker = checker;
 	
 	return 0;
-}
-
-int printk(const char* format, ...)
-{
-	unsigned i;
-	
-	uint64_t j, k;
-	
-	va_list argp;
-	unsigned result;
-	
-	bool wide;
-	char fill;
-	unsigned width;
-	
-	int64_t intarg;
-	uint64_t uintarg;
-	double floatarg;
-	const char* strarg;
-	
-	uint8_t byte;
-	
-	va_start(argp, format);
-	i = 0; result = 0;
-	
-	while(format[i] != '\0')
-	{
-		// 转义
-		if(format[i] == '\\')
-		{
-			i ++;
-			
-			// 提前结束
-			if(format[i] == '\0')
-				break;
-			
-			if(format[i] == '0')
-				break;
-			
-			switch(format[i])
-			{
-			case 'r': printc('\r'); result ++; i ++; break;
-			case 'n': printc('\n'); result ++; i ++; break;
-			case 't': printc('\t'); result ++; i ++; break;
-			case 'v': printc('\v'); result ++; i ++; break;
-			case '?': printc('?'); result ++; i ++; break;
-			case '\'': printc('\''); result ++; i ++; break;
-			case '\"': printc('\"'); result ++; i ++; break;
-			case '\\': printc('\\'); result ++; i ++; break;
-			
-			case 'x':
-				if(((format[i + 1] != '\0') && (format[i + 2] != '\0'))
-				&& (((format[i + 1] >= '0') && (format[i + 1] <= '9')) || ((format[i + 1] >= 'a') && (format[i + 1] <= 'f')) || ((format[i + 1] >= 'A') && (format[i + 1] <= 'F')))
-				&& (((format[i + 2] >= '0') && (format[i + 2] <= '9')) || ((format[i + 2] >= 'a') && (format[i + 2] <= 'f')) || ((format[i + 2] >= 'A') && (format[i + 2] <= 'F'))))
-				{
-					if((format[i + 1] >= '0') && (format[i + 1] <= '9'))
-						byte = (format[i + 1] - '0') * 16;
-					else if((format[i + 1] >= 'a') && (format[i + 1] <= 'f'))
-						byte = ((format[i + 1] - 'a') + 10) * 16;
-					else if((format[i + 1] >= 'A') && (format[i + 1] <= 'F'))
-						byte = ((format[i + 1] - 'a') + 10) * 16;
-					else // Never here, avoid warning
-						byte = 0;
-					
-					if((format[i + 2] >= '0') && (format[i + 2] <= '9'))
-						byte += format[i + 1] - '0';
-					else if((format[i + 2] >= 'a') && (format[i + 2] <= 'f'))
-						byte += (format[i + 1] - 'a') + 10;
-					else if((format[i + 2] >= 'A') && (format[i + 2] <= 'F'))
-						byte += (format[i + 1] - 'A') + 10;
-					
-					printc(byte);
-					result ++;
-					i += 3;
-				}
-				
-				break;
-				
-			default: i ++; break;
-			}
-			
-			continue;
-		}
-		
-		// 普通
-		if(format[i] != '%')
-		{
-			printc(format[i ++]);
-			result ++;
-			
-			continue;
-		}
-		
-		// 格式
-		i ++;
-		
-		if(format[i] == '\0')
-			break;
-		
-		// fill
-		if(format[i] == '0')
-		{
-			fill = '0';
-			
-			i ++;
-			
-			if(format[i] == '\0')
-				break;
-		}
-		else
-			fill = 0;
-		
-		// width
-		width = 0; while((format[i] >= '1') && (format[i] <= '9'))
-		{
-			if(!fill) fill = ' ';
-			width = width * 10 + (format[i] - '0');
-			
-			i ++;
-			
-			if(format[i] == '\0')
-				break;
-		}
-		if(format[i] == '\0')
-			break;
-		
-		// wide
-		if(format[i] == 'l')
-		{
-			i ++;
-			
-			if(format[i] == '\0')
-				break;
-			
-			if(format[i] == 'l')
-			{
-				i ++;
-				
-				if(format[i] == '\0')
-					break;
-				
-				wide = true;
-			}
-			else if(format[i] == 'f')
-				wide = true;
-			else
-				wide = false;
-		}
-		else
-			wide = false;
-		
-		switch(format[i])
-		{
-		case 'o':
-			if(wide)
-				uintarg = va_arg(argp, uint64_t);
-			else
-				uintarg = va_arg(argp, uint32_t);
-			
-			if(uintarg > 0) for(j = 01000000000000000000000; j > 0; j = j / 8)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 8)
-					{
-						printc(uintarg / k + '0');
-						result ++;
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-				
-				if(fill) if(width > log2(j) / 3)
-				{
-					printc(fill);
-					result ++;
-				}
-			}
-			else
-			{
-				if(fill && width) for(j = 0; j < width - 1; j ++)
-				{
-					printc(fill);
-					result ++;
-				}
-				
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'd':
-			if(wide)
-				intarg = va_arg(argp, int64_t);
-			else
-				intarg = va_arg(argp, int32_t);
-			
-			if(intarg < 0)
-			{
-				printc('-');
-				result ++;
-				
-				uintarg = -intarg;
-			}
-			else
-				uintarg = intarg;
-			
-			if(uintarg > 0) for(j = 10000000000000000000ull; j > 0; j = j / 10)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 10)
-					{
-						printc(uintarg / k + '0');
-						result ++;
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-				
-				if(fill) if(width > log10(j))
-				{
-					printc(fill);
-					result ++;
-				}
-			}
-			else
-			{
-				if(fill && width) for(j = 0; j < width - 1; j ++)
-				{
-					printc(fill);
-					result ++;
-				}
-				
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'u':
-			if(wide)
-				uintarg = va_arg(argp, uint64_t);
-			else
-				uintarg = va_arg(argp, uint32_t);
-			
-			if(uintarg > 0) for(j = 10000000000000000000ull; j > 0; j = j / 10)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 10)
-					{
-						printc(uintarg / k + '0');
-						result ++;
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-				
-				if(fill) if(width > log10(j))
-				{
-					printc(fill);
-					result ++;
-				}
-			}
-			else
-			{
-				if(fill && width) for(j = 0; j < width - 1; j ++)
-				{
-					printc(fill);
-					result ++;
-				}
-				
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'p':
-			width = 8;
-			fill = '0';
-			
-			// Downward
-			
-		case 'x':
-			if(wide)
-				uintarg = va_arg(argp, uint64_t);
-			else
-				uintarg = va_arg(argp, uint32_t);
-			
-			if(uintarg > 0) for(j = 0x1000000000000000; j > 0; j = j / 16)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 16)
-					{
-						if(uintarg / k < 10)
-						{
-							printc(uintarg / k + '0');
-							result ++;
-						}
-						else
-						{
-							printc(uintarg / k - 10 + 'a');
-							result ++;
-						}
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-				
-				if(fill) if(width > log2(j) / 4)
-				{
-					printc(fill);
-					result ++;
-				}
-			}
-			else
-			{
-				if(fill && width) for(j = 0; j < width - 1; j ++)
-				{
-					printc(fill);
-					result ++;
-				}
-				
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'X':
-			if(wide)
-				uintarg = va_arg(argp, uint64_t);
-			else
-				uintarg = va_arg(argp, uint32_t);
-			
-			if(uintarg > 0) for(j = 0x1000000000000000; j > 0; j = j / 16)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 16)
-					{
-						if(uintarg / k < 10)
-						{
-							printc(uintarg / k + '0');
-							result ++;
-						}
-						else
-						{
-							printc(uintarg / k - 10 + 'A');
-							result ++;
-						}
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-				
-				if(fill) if(width > log2(j) / 4)
-				{
-					printc(fill);
-					result ++;
-				}
-			}
-			else
-			{
-				if(fill && width) for(j = 0; j < width - 1; j ++)
-				{
-					printc(fill);
-					result ++;
-				}
-				
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'e': case 'E': // TODO
-		case 'g': case 'G': // TODO
-		
-		case 'f':
-			// 浮点数在可变参传递时提升为 double
-			floatarg = va_arg(argp, double);
-			
-			if(!wide)
-				floatarg = (float)floatarg;
-			
-			if(floatarg < 0)
-			{
-				printc('-');
-				result ++;
-				
-				floatarg = -floatarg;
-			}
-			
-			uintarg = floatarg;
-			floatarg -= uintarg;
-			
-			// TODO 不支持大于 uint64_t 表示的最大值
-			if(uintarg > 0) for(j = 10000000000000000000ull; j > 0; j = j / 10)
-			{
-				// 最高有数值的位开始
-				if(uintarg >= j)
-				{
-					for(k = j; k > 0; k = k / 10)
-					{
-						printc(uintarg / k + '0');
-						result ++;
-						
-						uintarg = uintarg % k;
-					}
-					
-					break;
-				}
-			}
-			else
-			{
-				printc('0');
-				result ++;
-			}
-			
-			printc('.');
-			result ++;
-			
-			// TODO 不支持 10 位小数以上精度
-			uintarg = floatarg * 10000000000ull;
-			if(uintarg > 0) for(j = 1000000000ull; j > 0; j = j / 10)
-			{
-				printc(uintarg / j + '0');
-				result ++;
-				
-				uintarg = uintarg % j;
-				
-				if(!uintarg)
-					break;
-			}
-			else
-			{
-				printc('0');
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		case 'c':
-			// 字符在可变参传递时提升为 int
-			intarg = va_arg(argp, int);
-			printc((char)intarg);
-			result ++;
-			
-			i ++;
-			
-			break;
-			
-		case 's':
-			strarg = va_arg(argp, const char*);
-			while(*strarg != 0)
-			{
-				printc(*strarg);
-				strarg ++;
-				result ++;
-			}
-			
-			i ++;
-			
-			break;
-			
-		default:
-			break;
-		}
-	}
-	
-	va_end(argp);
-	
-	return result;
 }
