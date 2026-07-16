@@ -22,7 +22,7 @@ extern "C"
 
 typedef enum
 {
-	UtcQualityLost = 0,
+	UtcQualityNone = 0,
 	
 	UtcQualityMiss,
 	UtcQualityPoor,
