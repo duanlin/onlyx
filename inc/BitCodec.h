@@ -6,29 +6,26 @@
 #include <stdint.h>
 
 
-#define BIT_GET(VAR, INDEX) ((VAR) & ((unsigned long)0b1 << (INDEX)) ? 0b1 : 0b0)
-#define BIT_SET(VAR, INDEX, BIT) ((BIT) ? ((VAR) |= (unsigned long)0b1 << (INDEX)) : ((VAR) &= ~((unsigned long)0b1 << (INDEX))))
-
-#define BIT64_GET(VAR, INDEX) ((VAR) & ((uint64_t)0b1 << (INDEX)) ? 0b1 : 0b0)
-#define BIT64_SET(VAR, INDEX, BIT) ((BIT) ? ((VAR) |= (uint64_t)0b1 << (INDEX)) : ((VAR) &= ~((uint64_t)0b1 << (INDEX))))
+#define BIT_GET(VAR, INDEX) (((VAR) >> (INDEX)) & 0b1)
+#define BIT_SET(VAR, INDEX, VALUE) ((VALUE) ? ((VAR) |= 0b1 << (INDEX)) : ((VAR) &= ~(0b1 << (INDEX))))
 
 #define REG16_GET(ADDR) (*(volatile uint16_t*)(uintptr_t)(ADDR))
 #define REG16_SET(ADDR, VALUE) (*(volatile uint16_t*)(uintptr_t)(ADDR) = (uint16_t)(VALUE))
-#define REG16_GET_BIT(ADDR, INDEX) (*(volatile uint16_t*)(uintptr_t)(ADDR) & ((uint16_t)0b1 << (INDEX)))
+#define REG16_GET_BIT(ADDR, INDEX) ((*(volatile uint16_t*)(uintptr_t)(ADDR) >> (INDEX)) & 0b1)
 #define REG16_SET_BIT(ADDR, INDEX, VALUE) ((VALUE) ? (*(volatile uint16_t*)(uintptr_t)(ADDR) |= (uint16_t)0b1 << (INDEX)) : (*(volatile uint16_t*)(uintptr_t)(ADDR) &= ~((uint16_t)0b1 << (INDEX))))
 #define REG16_DECODE(ADDR, MASK) (*(volatile uint16_t*)(uintptr_t)(ADDR) & (uint16_t)(MASK))
 #define REG16_ENCODE(ADDR, MASK, VALUE) (*(volatile uint16_t*)(uintptr_t)(ADDR) = (*(volatile uint16_t*)(uintptr_t)(ADDR) & ~(uint16_t)(MASK)) | ((uint16_t)(VALUE) & (uint16)(MASK)))
 
 #define REG32_GET(ADDR) (*(volatile uint32_t*)(uintptr_t)(ADDR))
 #define REG32_SET(ADDR, VALUE) (*(volatile uint32_t*)(uintptr_t)(ADDR) = (uint32_t)(VALUE))
-#define REG32_GET_BIT(ADDR, INDEX) (*(volatile uint32_t*)(uintptr_t)(ADDR) & ((uint32_t)0b1 << (INDEX)))
+#define REG32_GET_BIT(ADDR, INDEX) ((*(volatile uint32_t*)(uintptr_t)(ADDR) >> (INDEX)) & 0b1)
 #define REG32_SET_BIT(ADDR, INDEX, VALUE) ((VALUE) ? (*(volatile uint32_t*)(uintptr_t)(ADDR) |= (uint32_t)0b1 << (INDEX)) : (*(volatile uint32_t*)(uintptr_t)(ADDR) &= ~((uint32_t)0b1 << (INDEX))))
 #define REG32_DECODE(ADDR, MASK) (*(volatile uint32_t*)(uintptr_t)(ADDR) & (uint32_t)(MASK))
 #define REG32_ENCODE(ADDR, MASK, VALUE) (*(volatile uint32_t*)(uintptr_t)(ADDR) = (*(volatile uint32_t*)(uintptr_t)(ADDR) & ~(uint32_t)(MASK)) | ((uint32_t)(VALUE) & (uint32_t)(MASK)))
 
 #define REG64_GET(ADDR) (*(volatile uint64_t*)(uintptr_t)(ADDR))
 #define REG64_SET(ADDR, VALUE) (*(volatile uint64_t*)(uintptr_t)(ADDR) = (uint64_t)(VALUE))
-#define REG64_GET_BIT(ADDR, INDEX) (*(volatile uint64_t*)(uintptr_t)(ADDR) & ((uint64_t)0b1 << (INDEX)))
+#define REG64_GET_BIT(ADDR, INDEX) ((*(volatile uint64_t*)(uintptr_t)(ADDR) >> (INDEX)) & 0b1)
 #define REG64_SET_BIT(ADDR, INDEX, VALUE) ((VALUE) ? (*(volatile uint64_t*)(uintptr_t)(ADDR) |= (uint64_t)0b1 << (INDEX)) : (*(volatile uint64_t*)(uintptr_t)(ADDR) &= ~((uint64_t)0b1 << (INDEX))))
 #define REG64_DECODE(ADDR, MASK) (*(volatile uint64_t*)(uintptr_t)(ADDR) & (uint64_t)(MASK))
 #define REG64_ENCODE(ADDR, MASK, VALUE) (*(volatile uint64_t*)(uintptr_t)(ADDR) = (*(volatile uint64_t*)(uintptr_t)(ADDR) & ~(uint64_t)(MASK)) | ((uint64_t)(VALUE) & (uint64_t)(MASK)))
