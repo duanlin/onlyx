@@ -79,7 +79,8 @@ int __wrap_printf(const char* format, ...)
 	
 	memset(&line, 0, sizeof(line));
 	
-#define printc(C) do { \
+#define printc(C) \
+do { \
 	if(result + 1 < sizeof(line)) \
 		line[result] = (C); \
 	\
@@ -587,7 +588,7 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 	
 	va_start(argp, format);
 	
-	i = 0, j = 0, result = 0; while(source[i] != '\0')
+	i = 0, j = 0, result = 0; while((source[i] != '\0') && (format[j] != '\0'))
 	{
 		// ÆÕÍ¨
 		if(format[j] != '%')
@@ -595,12 +596,7 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 			if(source[i] != format[j])
 				break;
 			
-			i ++;
-			
-			j ++;
-			
-			if(format[j] == '\0')
-				break;
+			i ++; j ++;
 			
 			continue;
 		}
@@ -610,6 +606,17 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 		
 		if(format[j] == '\0')
 			break;
+		
+		// ×ªÒå
+		if(format[j] == '%')
+		{
+			if(source[i] != '%')
+				break;
+			
+			i ++; j ++;
+			
+			continue;
+		}
 		
 		// wide
 		if(format[j] == 'l')
@@ -639,6 +646,8 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 		switch(format[j])
 		{
 		case 'd':
+			j ++;
+			
 			arg = va_arg(argp, uintptr_t);
 			
 			if(source[i] == '-')
@@ -706,6 +715,8 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 			break;
 			
 		case 'u':
+			j ++;
+			
 			arg = va_arg(argp, uintptr_t);
 			
 			if(source[i] == '+')
@@ -755,6 +766,8 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 			break;
 			
 		case 'x': case 'X':
+			j ++;
+			
 			arg = va_arg(argp, uintptr_t);
 			
 			uintarg = 0;
@@ -791,7 +804,7 @@ int __wrap_sscanf(const char* source, const char* format, ...)
 			break;
 			
 		default:
-			break;
+			j ++;
 		}
 	}
 	
