@@ -7,7 +7,7 @@
 
 
 #define BIT_GET(VAR, INDEX) (((VAR) >> (INDEX)) & 0b1)
-#define BIT_SET(VAR, INDEX, VALUE) ((VALUE) ? ((VAR) |= 0b1 << (INDEX)) : ((VAR) &= ~(0b1 << (INDEX))))
+#define BIT_SET(VAR, INDEX, VALUE) ((VALUE) ? ((VAR) |= (unsigned long)0b1 << (INDEX)) : ((VAR) &= ~((unsigned long)0b1 << (INDEX))))
 
 #define REG16_GET(ADDR) (*(volatile uint16_t*)(uintptr_t)(ADDR))
 #define REG16_SET(ADDR, VALUE) (*(volatile uint16_t*)(uintptr_t)(ADDR) = (uint16_t)(VALUE))
