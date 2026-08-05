@@ -3,7 +3,7 @@
 
 
 #define ONLYX_MAJOR_VERSION 1
-#define ONLYX_MINOR_VERSION 0
+#define ONLYX_MINOR_VERSION 2
 
 
 #include "SysHeap.h"

@@ -12,83 +12,60 @@
 
 MailBox sIdleMailBox;
 
-static IdleWork sSysIdleWork[IDLETASK_SYSIDLE_MAX_COUNT];
-static void* sSysIdleArg[IDLETASK_SYSIDLE_MAX_COUNT];
+static IdleRoutine sIdleRoutines[IDLETASK_ROUTINE_MAX_COUNT];
+static void* sIdleRoutineArgs[IDLETASK_ROUTINE_MAX_COUNT];
 
-static IdleWork sUserIdleWork;
-static void* sUserIdleArg;
+static IdleRoutine sIdleWorks[IDLETASK_WORK_MAX_PEND];
+static void* sIdleWorkArgs[IDLETASK_WORK_MAX_PEND];
 
 
 int initIdleTask(void)
 {
-	static IdleWork sIdleWorks[IDLETASK_WORK_MAX_PEND];
-	static void* sIdleWorkArgs[IDLETASK_WORK_MAX_PEND];
-	
-	memset(&sSysIdleWork, 0, sizeof(sSysIdleWork));
-	memset(&sSysIdleArg, 0, sizeof(sSysIdleArg));
+	memset(&sIdleRoutines, 0, sizeof(sIdleRoutines));
+	memset(&sIdleRoutineArgs, 0, sizeof(sIdleRoutineArgs));
 	
 	memset(&sIdleWorks, 0, sizeof(sIdleWorks));
 	memset(&sIdleWorkArgs, 0, sizeof(sIdleWorkArgs));
-	memset(&sIdleMailBox, 0, sizeof(sIdleMailBox));
 	
+	memset(&sIdleMailBox, 0, sizeof(sIdleMailBox));
 	sIdleMailBox.mails = (void**)sIdleWorks;
 	sIdleMailBox.args = sIdleWorkArgs;
 	sIdleMailBox.size = IDLETASK_WORK_MAX_PEND;
 	
-	sUserIdleWork = NULL;
-	
 	return 0;
 }
 
-int sysRegisterIdle(IdleWork work, void* arg)
+int registerIdleRoutine(IdleRoutine routine, void* arg)
 {
 	unsigned i;
 	
-	for(i = 0; i < IDLETASK_SYSIDLE_MAX_COUNT; i ++)
+	for(i = 0; i < IDLETASK_ROUTINE_MAX_COUNT; i ++)
 	{
-		if(sSysIdleWork[i])
+		if(sIdleRoutines[i])
 			continue;
 		
-		sSysIdleArg[i] = arg;
-		sSysIdleWork[i] = work;
+		sIdleRoutines[i] = NULL;
+		sIdleRoutines[i] = arg;
+		sIdleRoutines[i] = routine;
 		
 		break;
 	}
-	if(i >= IDLETASK_SYSIDLE_MAX_COUNT)
+	if(i >= IDLETASK_ROUTINE_MAX_COUNT)
 		return -1;
 	
 	return 0;
 }
 
-int registerUserIdle(IdleWork work, void* arg)
+int pendIdleWork(IdleRoutine work, void* arg)
 {
-	sUserIdleWork = NULL;
-	
-	sUserIdleArg = arg;
-	sUserIdleWork = work;
-	
-	return 0;
-}
-
-int pushIdleWork(IdleWork work, void* arg)
-{
-	return pushMail(&sIdleMailBox, work, arg);
-}
-
-static int mailHandler(void* mail, void* arg)
-{
-	IdleWork work;
-	
-	work = (IdleWork)mail;
-	
-	work(arg);
-	
-	return 0;
+	return sendMail(&sIdleMailBox, work, arg);
 }
 
 int idle(void)
 {
 	unsigned i;
+	
+	void* work; void* arg;
 	
 	if(sysShellLogin())
 		return -1;
@@ -96,24 +73,25 @@ int idle(void)
 	while(true)
 	{
 		// Pending works
-		takeMail(&sIdleMailBox, mailHandler);
-		
-		// Shell interact
-		sysShellRoutine();
-		
-		// Sys idle
-		for(i = 0; i < IDLETASK_SYSIDLE_MAX_COUNT; i ++)
+		if(!takeMail(&sIdleMailBox, &work, &arg))
 		{
-			if(sSysIdleWork[i])
-				sSysIdleWork[i](sSysIdleArg[i]);
+			feedSoftDog();
+			((IdleRoutine)work)(arg);
 		}
 		
-		// User idle
-		if(sUserIdleWork)
-			sUserIdleWork(sUserIdleArg);
-		
-		// SoftDog
+		// Shell interact
 		feedSoftDog();
+		sysShellRoutine();
+		
+		// Idle routines
+		for(i = 0; i < IDLETASK_ROUTINE_MAX_COUNT; i ++)
+		{
+			if(sIdleRoutines[i])
+			{
+				feedSoftDog();
+				sIdleRoutines[i](sIdleRoutineArgs[i]);
+			}
+		}
 	}
 	
 	return 0;

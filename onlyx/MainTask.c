@@ -26,8 +26,8 @@ static unsigned sMainCounter;
 static uint32_t sMainSyncEdge;
 static bool sMainSynchronize;
 
-static UserMain sUserMain;
-static void* sUserMainArg;
+static UserMain sUserMainRoutine;
+static void* sUserMainRoutineArg;
 
 
 static int mainRoutine(void* arg)
@@ -140,8 +140,8 @@ static int mainRoutine(void* arg)
 	}
 	
 	// User main routine
-	if(sUserMain)
-		sUserMain(sMainCounter, synchronized, sUserMainArg);
+	if(sUserMainRoutine)
+		sUserMainRoutine(sMainCounter, synchronized, sUserMainRoutineArg);
 	
 	// Update clocks
 	if(sMainCounter % 2 == 0)
@@ -175,8 +175,8 @@ int initMainTask(void)
 	sMainSyncEdge = 0;
 	sMainSynchronize = false;
 	
-	sUserMain = NULL;
-	sUserMainArg = NULL;
+	sUserMainRoutine = NULL;
+	sUserMainRoutineArg = NULL;
 	
 	if(registerTimerInterrupt(MAINTASK_TIMER, TIMER_FREQUENCY_HZ / MAINTASK_FREQUENCY_HZ, mainRoutine, NULL, MAINTASK_INTERRUPT_PRIORITY))
 		return -1;
@@ -189,8 +189,9 @@ int initMainTask(void)
 
 int registerUserMain(UserMain routine, void* arg)
 {
-	sUserMainArg = arg;
-	sUserMain = routine;
+	sUserMainRoutine = NULL;
+	sUserMainRoutineArg = arg;
+	sUserMainRoutine = routine;
 	
 	return 0;
 }

@@ -14,7 +14,6 @@ static void sysCallHandler(TrapContext* context)
 {
 	SysCall what;
 	
-	unsigned nextline;
 	void* arg;
 	
 	size_t size;
@@ -53,20 +52,7 @@ static void sysCallHandler(TrapContext* context)
 		mail = (void*)context->r2;
 		arg = (void*)context->r3;
 		
-		nextline = (mailbox->writeline + 1) % mailbox->size;
-		if(nextline == mailbox->readline)
-		{
-			context->r0 = -1;
-			
-			break;
-		}
-		
-		mailbox->mails[mailbox->writeline] = mail;
-		mailbox->args[mailbox->writeline] = arg;
-		
-		mailbox->writeline = nextline;
-		
-		context->r0 = 0;
+		context->r0 = pushMail(mailbox, mail, arg);
 		
 		break;
 		

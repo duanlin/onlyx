@@ -75,9 +75,6 @@ void exit(int status)
 	for(i = 0; i < UserTaskCount; i ++)
 		registerUserTask(i, NULL, NULL, NULL);
 	
-	// Unregister user idle
-	registerUserIdle(NULL, NULL);
-	
 	// Global dtors
 	uintptr_t* dtor;
 	extern uintptr_t __dtors_vmpos[], __dtors_vmend[];

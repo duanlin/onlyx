@@ -2,7 +2,7 @@
 #define IDLETASK_H
 
 
-#define IDLETASK_SYSIDLE_MAX_COUNT 3
+#define IDLETASK_ROUTINE_MAX_COUNT 3
 
 #define IDLETASK_WORK_MAX_PEND 128
 
@@ -13,16 +13,14 @@ extern "C"
 #endif
 
 
-typedef int (*IdleWork)(void* arg);
+typedef int (*IdleRoutine)(void* arg);
 
 
 int initIdleTask(void);
 
-int sysRegisterIdle(IdleWork work, void* arg);
+int registerIdleRoutine(IdleRoutine routine, void* arg);
 
-int registerUserIdle(IdleWork work, void* arg);
-
-int pushIdleWork(IdleWork work, void* arg);
+int pendIdleWork(IdleRoutine work, void* arg);
 
 int idle(void);
 

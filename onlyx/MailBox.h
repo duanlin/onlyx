@@ -12,22 +12,21 @@ typedef struct
 {
 	unsigned size;
 	
-	unsigned readline;
-	unsigned writeline;
+	unsigned pushline;
+	unsigned takeline;
 	
 	void** mails;
 	void** args;
 	
 } MailBox;
 
-typedef int (*MailHandler)(void* mail, void* arg);
-
 
 int pushMail(MailBox* mailbox, void* mail, void* arg);
+int sendMail(MailBox* mailbox, void* mail, void* arg);
 
 unsigned mailBoxPending(const MailBox* mailbox);
 
-int takeMail(MailBox* mailbox, MailHandler handler);
+int takeMail(MailBox* mailbox, void** mail, void** arg);
 
 
 #ifdef __cplusplus
