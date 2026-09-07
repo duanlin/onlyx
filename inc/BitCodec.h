@@ -30,15 +30,15 @@
 #define REG64_DECODE(ADDR, MASK) (*(volatile uint64_t*)(uintptr_t)(ADDR) & (uint64_t)(MASK))
 #define REG64_ENCODE(ADDR, MASK, VALUE) (*(volatile uint64_t*)(uintptr_t)(ADDR) = (*(volatile uint64_t*)(uintptr_t)(ADDR) & ~(uint64_t)(MASK)) | ((uint64_t)(VALUE) & (uint64_t)(MASK)))
 
-static inline unsigned long BIT_GET_RANGE(unsigned long VAR, unsigned HIGH, unsigned LOW)
-{
-	unsigned i;
-	unsigned long mask;
-	
-	for(mask = 0, i = LOW; i <= HIGH; i ++)
-		mask |= (unsigned long)0b1 << i;
-	
-	return (VAR & mask) >> LOW;
+static inline unsigned long BIT_GET_RANGE(unsigned long VAR, unsigned HIGH, unsigned LOW) \
+{ \
+	unsigned i; \
+	unsigned long mask; \
+	\
+	for(mask = 0, i = LOW; i <= HIGH; i ++) \
+		mask |= (unsigned long)0b1 << i; \
+	\
+	return (VAR & mask) >> LOW; \
 }
 
 #define BIT_SET_RANGE(VAR, HIGH, LOW, VALUE) do \
@@ -53,15 +53,15 @@ static inline unsigned long BIT_GET_RANGE(unsigned long VAR, unsigned HIGH, unsi
 	\
 } while(false)
 
-static inline uint64_t BIT64_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW)
-{
-	unsigned i;
-	uint64_t mask;
-	
-	for(mask = 0, i = LOW; i <= HIGH; i ++)
-		mask |= (uint64_t)0b1 << i;
-	
-	return (VAR & mask) >> LOW;
+static inline uint64_t BIT64_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW) \
+{ \
+	unsigned i; \
+	uint64_t mask; \
+	\
+	for(mask = 0, i = LOW; i <= HIGH; i ++) \
+		mask |= (uint64_t)0b1 << i; \
+	\
+	return (VAR & mask) >> LOW; \
 }
 
 #define BIT64_SET_RANGE(VAR, HIGH, LOW, VALUE) do \
@@ -76,15 +76,15 @@ static inline uint64_t BIT64_GET_RANGE(uint64_t VAR, unsigned HIGH, unsigned LOW
 	\
 } while(false)
 
-static inline uint16_t REG16_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW)
-{
-	unsigned i;
-	uint16_t mask;
-	
-	for(mask = 0, i = LOW; i <= HIGH; i ++)
-		mask |= (uint16_t)0b1 << i;
-	
-	return REG16_DECODE(ADDR, mask) >> LOW;
+static inline uint16_t REG16_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW) \
+{ \
+	unsigned i; \
+	uint16_t mask; \
+	\
+	for(mask = 0, i = LOW; i <= HIGH; i ++) \
+		mask |= (uint16_t)0b1 << i; \
+	\
+	return REG16_DECODE(ADDR, mask) >> LOW; \
 }
 
 #define REG16_SET_RANGE(ADDR, HIGH, LOW, VALUE) do \
@@ -99,15 +99,15 @@ static inline uint16_t REG16_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned L
 	\
 } while(false)
 
-static inline uint32_t REG32_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW)
-{
-	unsigned i;
-	uint32_t mask;
-	
-	for(mask = 0, i = LOW; i <= HIGH; i ++)
-		mask |= (uint32_t)0b1 << i;
-	
-	return REG32_DECODE(ADDR, mask) >> LOW;
+static inline uint32_t REG32_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW) \
+{ \
+	unsigned i; \
+	uint32_t mask; \
+	\
+	for(mask = 0, i = LOW; i <= HIGH; i ++) \
+		mask |= (uint32_t)0b1 << i; \
+	\
+	return REG32_DECODE(ADDR, mask) >> LOW; \
 }
 
 #define REG32_SET_RANGE(ADDR, HIGH, LOW, VALUE) do \
@@ -122,15 +122,15 @@ static inline uint32_t REG32_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned L
 	\
 } while(false)
 
-static inline uint64_t REG64_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW)
-{
-	unsigned i;
-	uint64_t mask;
-	
-	for(mask = 0, i = LOW; i <= HIGH; i ++)
-		mask |= (uint64_t)0b1 << i;
-	
-	return REG64_DECODE(ADDR, mask) >> LOW;
+static inline uint64_t REG64_GET_RANGE(uintptr_t ADDR, unsigned HIGH, unsigned LOW) \
+{ \
+	unsigned i; \
+	uint64_t mask; \
+	\
+	for(mask = 0, i = LOW; i <= HIGH; i ++) \
+		mask |= (uint64_t)0b1 << i; \
+	\
+	return REG64_DECODE(ADDR, mask) >> LOW; \
 }
 
 #define REG64_SET_RANGE(ADDR, HIGH, LOW, VALUE) do \
