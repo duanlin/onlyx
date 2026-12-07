@@ -14,6 +14,8 @@
 
 int onlyx(void)
 {
+	int result;
+	
 	printk("\n");
 	printk("OnlyX Operating System %s V%u.%02u\n", CORE_ARCH, ONLYX_MAJOR_VERSION, ONLYX_MINOR_VERSION);
 	
@@ -27,29 +29,26 @@ int onlyx(void)
 	if(initSysCall())
 		return -4;
 	
-	if(initGpio())
-		return -5;
-	
 	if(initSynClock())
-		return -6;
+		return -5;
 	if(initSynBus())
-		return -7;
+		return -6;
 	if(initUtcClock())
-		return -8;
+		return -7;
 	if(initUtcBus())
-		return -9;
+		return -8;
 	
 	if(initTimer())
-		return -10;
+		return -9;
 	
 	if(initSoftDog())
-		return -11;
+		return -10;
 	if(initIdleTask())
-		return -12;
+		return -11;
 	if(initUserTask())
-		return -13;
+		return -12;
 	if(initMainTask())
-		return -14;
+		return -13;
 	
 	// Global ctors
 	uintptr_t* ctor;
@@ -59,7 +58,10 @@ int onlyx(void)
 	
 	// Application
 	extern int main();
-	return main();
+	result = main();
+	printk("main() returned with: %d\n", result);
+	
+	return 0;
 }
 
 void exit(int status)
@@ -82,7 +84,7 @@ void exit(int status)
 		((void (*)(void))(*dtor))();
 	
 	printk("\n");
-	printk("OnlyX exited with status: %d\n", status);
+	printk("System exited with: %d\n", status);
 	
 	extern void _exit(int status);
 	_exit(status);
