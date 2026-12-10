@@ -20,6 +20,10 @@ typedef union HeapBlock
 } HeapBlock;
 
 
+const SysHeapInfo* gSysHeapInfo;
+
+static SysHeapInfo sSysHeapInfo;
+
 static HeapBlock* sHeadBlock;
 static HeapBlock* sFreeBlock;
 
@@ -27,6 +31,8 @@ static HeapBlock* sFreeBlock;
 int initSysHeap(void)
 {
 	extern uint8_t __heap_vmpos[], __heap_vmend[];
+	
+	memset(&sSysHeapInfo, 0, sizeof(sSysHeapInfo));
 	
 	// Align check
 	if((uintptr_t)__heap_vmpos % SYSHEAP_ALIGN_SIZE)
@@ -40,6 +46,9 @@ int initSysHeap(void)
 	
 	sHeadBlock->size = __heap_vmend - __heap_vmpos;
 	sFreeBlock = sHeadBlock;
+	
+	sSysHeapInfo.total = sHeadBlock->size;
+	gSysHeapInfo = &sSysHeapInfo;
 	
 	return 0;
 }
@@ -86,6 +95,11 @@ void* sysHeapAlloc(size_t size)
 			free->assigned = true;
 			free->next = sFreeBlock;
 			
+			// Update usage
+			sSysHeapInfo.used += size;
+			if(sSysHeapInfo.used > sSysHeapInfo.peak)
+				sSysHeapInfo.peak = sSysHeapInfo.used;
+			
 			return (uint8_t*)free + sizeof(HeapBlock);
 		}
 		// Just fit
@@ -97,6 +111,11 @@ void* sysHeapAlloc(size_t size)
 				sFreeBlock = sHeadBlock;
 			
 			free->assigned = true;
+			
+			// Update usage
+			sSysHeapInfo.used += size;
+			if(sSysHeapInfo.used > sSysHeapInfo.peak)
+				sSysHeapInfo.peak = sSysHeapInfo.used;
 			
 			return (uint8_t*)free + sizeof(HeapBlock);
 		}
@@ -112,6 +131,8 @@ void* sysHeapAlloc(size_t size)
 			break;
 	}
 	
+	sSysHeapInfo.failed += 1;
+	
 	return NULL;
 }
 
@@ -123,6 +144,12 @@ void sysHeapFree(void* ptr)
 	free = (HeapBlock*)((uint8_t*)ptr - sizeof(HeapBlock));
 	
 	free->assigned = false;
+	
+	// Update usage
+	if(sSysHeapInfo.used >= free->size)
+		sSysHeapInfo.used -= free->size;
+	else
+		sSysHeapInfo.failed += 1;
 	
 	// Merge fragments
 	next = free->next; while(next != NULL)

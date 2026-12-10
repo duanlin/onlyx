@@ -14,6 +14,20 @@ extern "C"
 #endif
 
 
+typedef struct
+{
+	size_t total;
+	size_t used;
+	size_t peak;
+	
+	unsigned long failed;
+	
+} SysHeapInfo;
+
+
+extern const SysHeapInfo* gSysHeapInfo;
+
+
 int initSysHeap(void);
 
 void* sysHeapAlloc(size_t size);
