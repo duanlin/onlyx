@@ -4,6 +4,8 @@
 
 #include "MainTask.h"
 
+#include "onlyx.cfg"
+
 #include "wdog.h"
 #include "trap.h"
 #include "timer.h"

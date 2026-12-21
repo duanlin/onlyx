@@ -4,6 +4,8 @@
 
 #include "SysShell.h"
 
+#include "onlyx.cfg"
+
 #include "console.h"
 #include "SynClock.h"
 

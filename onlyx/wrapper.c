@@ -6,8 +6,9 @@
 #include <stdio.h>
 #include <math.h>
 
+#include "onlyx.cfg"
+
 #include "SysCall.h"
-#include "SysShell.h"
 
 
 void* __wrap_malloc(size_t size)

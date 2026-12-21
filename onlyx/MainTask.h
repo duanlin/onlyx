@@ -3,19 +3,7 @@
 
 
 #include <stdbool.h>
-
-#include "chip.h"
-#include "timer.h"
-
-
-#define MAINTASK_TIMER Timer5
-#define MAINTASK_IRQ IrqTimer5
-
-#define MAINTASK_INTERRUPT_PRIORITY 0x00 // Highest
-
-#define MAINTASK_SYNC_MODE MainSyncSYN
-
-#define MAINTASK_FREQUENCY_HZ 10000
+#include <stdint.h>
 
 
 #ifdef __cplusplus

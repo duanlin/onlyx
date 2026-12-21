@@ -2,7 +2,7 @@
 
 #include "SoftDog.h"
 
-#include "MainTask.h"
+#include "onlyx.cfg"
 
 
 static unsigned sSoftDog;

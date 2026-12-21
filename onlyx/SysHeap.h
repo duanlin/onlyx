@@ -5,9 +5,6 @@
 #include <stddef.h>
 
 
-#define SYSHEAP_ALIGN_SIZE 16
-
-
 #ifdef __cplusplus
 extern "C"
 {

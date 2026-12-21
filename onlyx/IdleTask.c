@@ -5,6 +5,8 @@
 
 #include "IdleTask.h"
 
+#include "onlyx.cfg"
+
 #include "MailBox.h"
 #include "SysShell.h"
 #include "SoftDog.h"

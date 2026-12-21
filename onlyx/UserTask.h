@@ -5,11 +5,6 @@
 #include <stdbool.h>
 
 
-#define USERTASK_INTERRUPT_PRIORITY0 0xA0
-#define USERTASK_INTERRUPT_PRIORITY1 0xB0
-#define USERTASK_INTERRUPT_PRIORITY2 0xC0
-
-
 #ifdef __cplusplus
 extern "C"
 {

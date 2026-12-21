@@ -3,12 +3,9 @@
 
 #include "UserTask.h"
 
+#include "onlyx.cfg"
+
 #include "trap.h"
-
-
-#define USERTASK_IRQ_TASK0 78
-#define USERTASK_IRQ_TASK1 79
-#define USERTASK_IRQ_TASK2 80
 
 
 UserScheder sUserScheders[UserTaskCount];
@@ -34,11 +31,11 @@ int initUserTask(void)
 	memset(&sUserRoutines, 0, sizeof(sUserRoutines));
 	memset(&sUserTaskArgs, 0, sizeof(sUserTaskArgs));
 	
-	if(registerInterrupt(USERTASK_IRQ_TASK0, userRoutine, (void*)UserTask0, USERTASK_INTERRUPT_PRIORITY0))
+	if(registerInterrupt(USERTASK_INTERRUPT_ID_TASK0, userRoutine, (void*)UserTask0, USERTASK_INTERRUPT_PRIORITY0, InterruptTrigEdge))
 		return -1;
-	if(registerInterrupt(USERTASK_IRQ_TASK1, userRoutine, (void*)UserTask1, USERTASK_INTERRUPT_PRIORITY1))
+	if(registerInterrupt(USERTASK_INTERRUPT_ID_TASK1, userRoutine, (void*)UserTask1, USERTASK_INTERRUPT_PRIORITY1, InterruptTrigEdge))
 		return -2;
-	if(registerInterrupt(USERTASK_IRQ_TASK2, userRoutine, (void*)UserTask2, USERTASK_INTERRUPT_PRIORITY2))
+	if(registerInterrupt(USERTASK_INTERRUPT_ID_TASK2, userRoutine, (void*)UserTask2, USERTASK_INTERRUPT_PRIORITY2, InterruptTrigEdge))
 		return -3;
 	
 	return 0;
@@ -65,9 +62,9 @@ int postUserRoutine(UserTask task)
 {
 	switch(task)
 	{
-	case UserTask0: if(setInterruptPending(USERTASK_IRQ_TASK0)) return -1; break;
-	case UserTask1: if(setInterruptPending(USERTASK_IRQ_TASK1)) return -2; break;
-	case UserTask2: if(setInterruptPending(USERTASK_IRQ_TASK2)) return -3; break;
+	case UserTask0: if(setInterruptPending(USERTASK_INTERRUPT_ID_TASK0)) return -1; break;
+	case UserTask1: if(setInterruptPending(USERTASK_INTERRUPT_ID_TASK1)) return -2; break;
+	case UserTask2: if(setInterruptPending(USERTASK_INTERRUPT_ID_TASK2)) return -3; break;
 	
 	default: return -4;
 	}

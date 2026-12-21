@@ -2,9 +2,6 @@
 #define SOFTDOG_H
 
 
-#define SOFTDOG_TIMEOUT_MS 3000
-
-
 #ifdef __cplusplus
 extern "C"
 {

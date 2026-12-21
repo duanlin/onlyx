@@ -5,19 +5,6 @@
 #include "console.h"
 
 
-#define SYSSHELL_UART Uart0
-#define SYSSHELL_UART_INTERRUPT_PRIORITY 0xD0
-
-#define SYSSHELL_LINE_MAX_SIZE 256
-#define SYSSHELL_INPUT_BUFF_SIZE 16
-#define SYSSHELL_PRINT_BUFF_SIZE (1024 * 2)
-
-#define SYSSHELL_COMMAND_MAX_COUNT 32
-#define SYSSHELL_CMDARGS_MAX_COUNT 8
-
-#define SYSSHELL_ACTIVE_TIME_MS (1000 * 300)
-
-
 #ifdef __cplusplus
 extern "C"
 {

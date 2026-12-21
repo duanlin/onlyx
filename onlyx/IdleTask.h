@@ -2,11 +2,6 @@
 #define IDLETASK_H
 
 
-#define IDLETASK_ROUTINE_MAX_COUNT 3
-
-#define IDLETASK_WORK_MAX_PEND 128
-
-
 #ifdef __cplusplus
 extern "C"
 {

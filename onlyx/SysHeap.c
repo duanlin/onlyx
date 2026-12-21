@@ -4,6 +4,8 @@
 
 #include "SysHeap.h"
 
+#include "onlyx.cfg"
+
 
 typedef union HeapBlock
 {
